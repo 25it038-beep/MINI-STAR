@@ -42,7 +42,7 @@ HF_TOKEN = get_secret("HF_TOKEN", "")  # Optional: only needed if HF repo is pri
 # Expected SHA-256 Checksum for binary verification
 EXPECTED_SHA256 = get_secret(
     "EXPECTED_SHA256",
-    "455a4893cfbb83b559c7e60f9177dad257b39862bab3474b9384d782c766ccba"
+    "3f8ec4b3cfe3ccb9f3ccc8cd97f83c3bb4b45028259571a69ae11973a3c11c89"
 )
 
 # Optional local model path override (for local development or testing)

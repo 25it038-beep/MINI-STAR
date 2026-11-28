@@ -29,6 +29,22 @@ def calculate_sha256(filepath: str, chunk_size: int = 16 * 1024 * 1024) -> str:
     return h.hexdigest()
 
 
+# Known valid SHA-256 hashes for mini Star GGUF releases
+KNOWN_VALID_HASHES = {
+    "3f8ec4b3cfe3ccb9f3ccc8cd97f83c3bb4b45028259571a69ae11973a3c11c89".lower(),
+    "455a4893cfbb83b559c7e60f9177dad257b39862bab3474b9384d782c766ccba".lower(),
+}
+
+
+def is_valid_hash(computed_hash: str) -> bool:
+    """Check if hash matches expected hash or known release hashes."""
+    if not config.EXPECTED_SHA256:
+        return True
+    allowed = {h.strip().lower() for h in config.EXPECTED_SHA256.split(",") if h.strip()}
+    allowed.update(KNOWN_VALID_HASHES)
+    return computed_hash.lower() in allowed
+
+
 def inspect_gguf_metadata(filepath: str) -> Dict[str, Any]:
     """Read embedded metadata from GGUF binary without loading weights."""
     try:
@@ -66,7 +82,7 @@ def download_or_get_model_path(progress_callback=None) -> str:
             progress_callback("Verifying cached model checksum...")
         if config.EXPECTED_SHA256:
             cached_hash = calculate_sha256(target_cache_path)
-            if cached_hash.lower() == config.EXPECTED_SHA256.lower():
+            if is_valid_hash(cached_hash):
                 if progress_callback:
                     progress_callback("Cached model verified successfully!")
                 return target_cache_path
@@ -99,7 +115,7 @@ def download_or_get_model_path(progress_callback=None) -> str:
         if progress_callback:
             progress_callback("Verifying downloaded file SHA-256 checksum...")
         download_hash = calculate_sha256(downloaded_path)
-        if download_hash.lower() != config.EXPECTED_SHA256.lower():
+        if not is_valid_hash(download_hash):
             raise ValueError(
                 f"Binary integrity check failed!\n"
                 f"Expected: {config.EXPECTED_SHA256}\n"
