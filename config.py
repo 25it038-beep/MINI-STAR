@@ -35,7 +35,7 @@ APP_VERSION = "1.0.0"
 
 # --- Hugging Face Repository Coordinates ---
 # Default to public or private HF repository
-HF_REPO_ID = get_secret("HF_REPO_ID", "25it038-beep/MINI-STAR")
+HF_REPO_ID = get_secret("HF_REPO_ID", "hajuhar/llm")
 HF_FILENAME = get_secret("HF_FILENAME", "MiniStar-Q3_K_S.gguf")
 HF_TOKEN = get_secret("HF_TOKEN", "")  # Optional: only needed if HF repo is private
 

@@ -7,7 +7,7 @@ An enterprise-grade, responsive AI chatbot powered by the **mini Star 1.7B** GGU
 ## Architecture & Technology Stack
 
 - **Model:** `MiniStar-Q3_K_S.gguf` (1.7B Parameters, 827 MB, 4.00 BPW)
-- **Model Storage:** Hugging Face Hub (`25it038-beep/MINI-STAR`)
+- **Model Storage:** Hugging Face Hub (`hajuhar/llm`)
 - **Application Frontend:** Streamlit (Custom Obsidian Black & Champagne Gold UI)
 - **Inference Engine:** `llama-cpp-python` (CPU-only, multi-threaded)
 - **Hosting Platform:** Streamlit Community Cloud (Free Tier, ₹0/month)
