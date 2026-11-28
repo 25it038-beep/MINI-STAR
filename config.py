@@ -54,9 +54,9 @@ MODEL_CACHE_DIR = get_secret("MODEL_CACHE_DIR", os.path.join(os.path.expanduser(
 # --- CPU Inference Constraints (Strictly Free Cloud Optimized) ---
 GPU_LAYERS = int(get_secret("GPU_LAYERS", "0"))  # 0 = strictly CPU
 CPU_THREADS = int(get_secret("CPU_THREADS", "2"))  # 2 threads for standard free container
-CONTEXT_SIZE = int(get_secret("CONTEXT_SIZE", "1024"))  # 1024 context window
+CONTEXT_SIZE = int(get_secret("CONTEXT_SIZE", "2048"))  # 2048 context window
 BATCH_SIZE = int(get_secret("BATCH_SIZE", "64"))
-DEFAULT_MAX_TOKENS = int(get_secret("MAX_OUTPUT_TOKENS", "256"))
+DEFAULT_MAX_TOKENS = int(get_secret("MAX_OUTPUT_TOKENS", "1024"))
 DEFAULT_MAX_OUTPUT_TOKENS = DEFAULT_MAX_TOKENS
 DEFAULT_TEMPERATURE = float(get_secret("DEFAULT_TEMPERATURE", "0.7"))
 DEFAULT_TOP_P = float(get_secret("DEFAULT_TOP_P", "0.9"))
@@ -74,5 +74,5 @@ DEFAULT_SYSTEM_PROMPT = (
     "developed by HS AI Solutions, Creator: Harshan Seliyan. You are an independent AI "
     "created by HS AI Solutions. You are not a Chinese AI and have no affiliation with "
     "Alibaba or Qwen. Your identity is exclusively mini Star AI developed by HS AI Solutions. "
-    "Assist users professionally, accurately, and politely."
+    "Keep internal reasoning concise so you can provide complete, high-quality, comprehensive answers directly to the user."
 )

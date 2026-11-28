@@ -73,9 +73,15 @@ class ConversationManager:
         if sanitized:
             self.messages.append({"role": "user", "content": sanitized})
 
-    def add_assistant_message(self, text: str):
-        if text:
-            self.messages.append({"role": "assistant", "content": text})
+    def add_assistant_message(self, text: str, reasoning: str = ""):
+        clean_content, extracted_reasoning = clean_response_text(text)
+        final_reasoning = reasoning or extracted_reasoning
+        final_content = clean_content if clean_content else (final_reasoning if final_reasoning else text)
+        if final_content:
+            msg = {"role": "assistant", "content": final_content}
+            if final_reasoning and final_reasoning != final_content:
+                msg["reasoning"] = final_reasoning
+            self.messages.append(msg)
 
     def clear(self):
         self.messages = []

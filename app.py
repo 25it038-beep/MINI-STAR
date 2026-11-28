@@ -10,7 +10,7 @@ import streamlit as st
 import config
 from model_loader import download_or_get_model_path, get_cached_model, inspect_gguf_metadata
 from inference import InferenceEngine
-from conversation import ConversationManager, sanitize_input
+from conversation import ConversationManager, sanitize_input, clean_response_text
 from diagnostics import get_system_metrics, is_memory_safe
 
 # --- Page Configuration ---
@@ -206,8 +206,8 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("#### Model Parameters")
     st.session_state.temperature = st.slider("Temperature", 0.1, 1.2, st.session_state.temperature, 0.05)
-    st.session_state.max_tokens = st.slider("Max Output Tokens", 64, 512, st.session_state.max_tokens, 32)
-    st.session_state.context_size = st.select_slider("Context Window", options=[512, 768, 1024], value=st.session_state.context_size)
+    st.session_state.max_tokens = st.slider("Max Output Tokens", 256, 2048, st.session_state.max_tokens, 128)
+    st.session_state.context_size = st.select_slider("Context Window", options=[1024, 2048, 3072], value=st.session_state.context_size)
 
     st.markdown("---")
     st.markdown("#### System Telemetry")
@@ -269,6 +269,9 @@ except Exception as e:
 # --- Render Conversation History ---
 for i, msg in enumerate(st.session_state.conversation.messages):
     with st.chat_message(msg["role"]):
+        if msg.get("reasoning"):
+            with st.expander("✦ Thought Process", expanded=False):
+                st.markdown(msg["reasoning"])
         st.markdown(msg["content"])
 
 
@@ -303,8 +306,7 @@ if user_prompt:
         response_placeholder = st.empty()
         metrics_placeholder = st.empty()
 
-        full_content = ""
-        full_reasoning = ""
+        full_raw = ""
         last_metrics = None
 
         messages_for_llm = st.session_state.conversation.get_messages_for_inference(
@@ -318,15 +320,28 @@ if user_prompt:
             temperature=st.session_state.temperature
         ):
             if chunk["type"] == "token":
-                if chunk.get("reasoning"):
-                    full_reasoning += chunk["reasoning"]
-                    thought_placeholder.markdown(
-                        f"""<div class="hs-reasoning-box">✦ Thought Process:\n\n{full_reasoning}</div>""",
-                        unsafe_allow_html=True
-                    )
-                if chunk.get("content"):
-                    full_content += chunk["content"]
-                    response_placeholder.markdown(full_content + "▌")
+                token = chunk.get("content", "") or chunk.get("token", "")
+                full_raw += token
+
+                # Parse thinking vs final response in real-time
+                if "<think>" in full_raw:
+                    if "</think>" in full_raw:
+                        parts = full_raw.split("</think>", 1)
+                        current_thought = parts[0].replace("<think>", "").strip()
+                        current_content = parts[1].strip()
+                        thought_placeholder.markdown(
+                            f"""<div class="hs-reasoning-box">✦ Thought Process:\n\n{current_thought}</div>""",
+                            unsafe_allow_html=True
+                        )
+                        response_placeholder.markdown(current_content + "▌")
+                    else:
+                        current_thought = full_raw.replace("<think>", "").strip()
+                        thought_placeholder.markdown(
+                            f"""<div class="hs-reasoning-box">✦ Thinking...\n\n{current_thought}▌</div>""",
+                            unsafe_allow_html=True
+                        )
+                else:
+                    response_placeholder.markdown(full_raw + "▌")
 
             elif chunk["type"] == "done":
                 last_metrics = chunk
@@ -334,8 +349,20 @@ if user_prompt:
                 st.error(chunk["error"])
                 st.stop()
 
-        # Finalize display
-        response_placeholder.markdown(full_content)
+        # Clean and finalize display
+        clean_content, clean_reasoning = clean_response_text(full_raw)
+        if not clean_content and clean_reasoning:
+            clean_content = clean_reasoning
+
+        if clean_reasoning and clean_reasoning != clean_content:
+            thought_placeholder.markdown(
+                f"""<div class="hs-reasoning-box">✦ Thought Process:\n\n{clean_reasoning}</div>""",
+                unsafe_allow_html=True
+            )
+        else:
+            thought_placeholder.empty()
+
+        response_placeholder.markdown(clean_content)
         if last_metrics:
             metrics_placeholder.markdown(
                 f"""<div class="hs-metrics-pill">
@@ -349,5 +376,5 @@ if user_prompt:
             )
 
         # Store in conversation manager
-        st.session_state.conversation.add_assistant_message(full_content)
+        st.session_state.conversation.add_assistant_message(clean_content, reasoning=clean_reasoning)
         st.rerun()
