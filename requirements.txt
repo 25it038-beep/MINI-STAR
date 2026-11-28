@@ -1,0 +1,9 @@
+# HS AI Solutions — Streamlit Cloud Dependencies
+streamlit>=1.35.0
+huggingface_hub>=0.23.0
+llama-cpp-python>=0.2.80
+psutil>=5.9.0
+gguf>=0.10.0
+jinja2>=3.1.0
+numpy>=1.24.0
+requests>=2.31.0

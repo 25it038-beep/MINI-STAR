@@ -1,0 +1,27 @@
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environment & Local Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Local Model Weights (Never commit GGUF files to GitHub)
+*.gguf
+*.bin
+*.pt
+*.safetensors
+models/
+cache/
+
+# OS and Editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.bak
+*.tmp

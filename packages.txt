@@ -1,0 +1,4 @@
+# Debian / Ubuntu system packages required for llama-cpp-python compilation on Linux
+build-essential
+cmake
+libgomp1
