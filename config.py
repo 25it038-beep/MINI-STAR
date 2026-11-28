@@ -54,9 +54,9 @@ MODEL_CACHE_DIR = get_secret("MODEL_CACHE_DIR", os.path.join(os.path.expanduser(
 # --- CPU Inference Constraints (Strictly Free Cloud Optimized) ---
 GPU_LAYERS = int(get_secret("GPU_LAYERS", "0"))  # 0 = strictly CPU
 CPU_THREADS = int(get_secret("CPU_THREADS", "2"))  # 2 threads for standard free container
-CONTEXT_SIZE = int(get_secret("CONTEXT_SIZE", "2048"))  # 2048 context window
+CONTEXT_SIZE = int(get_secret("CONTEXT_SIZE", "4096"))  # 4096 context window
 BATCH_SIZE = int(get_secret("BATCH_SIZE", "64"))
-DEFAULT_MAX_TOKENS = int(get_secret("MAX_OUTPUT_TOKENS", "1024"))
+DEFAULT_MAX_TOKENS = int(get_secret("MAX_OUTPUT_TOKENS", "2048"))
 DEFAULT_MAX_OUTPUT_TOKENS = DEFAULT_MAX_TOKENS
 DEFAULT_TEMPERATURE = float(get_secret("DEFAULT_TEMPERATURE", "0.7"))
 DEFAULT_TOP_P = float(get_secret("DEFAULT_TOP_P", "0.9"))

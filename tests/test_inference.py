@@ -19,6 +19,16 @@ class MockLlama:
     def __init__(self):
         pass
 
+    def create_completion(self, prompt, max_tokens=64, stream=True, **kwargs):
+        tokens = ["Hello", "!", " I", " am", " mini", " Star", " AI", " from", " HS", " AI", " Solutions", "."]
+        for t in tokens:
+            yield {
+                "choices": [{
+                    "text": t,
+                    "finish_reason": None
+                }]
+            }
+
     def create_chat_completion(self, messages, max_tokens=64, stream=True, **kwargs):
         tokens = ["Hello", "!", " I", " am", " mini", " Star", " AI", " from", " HS", " AI", " Solutions", "."]
         for t in tokens:

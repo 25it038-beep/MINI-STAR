@@ -15,6 +15,20 @@ from diagnostics import GenerationTimer, is_memory_safe
 _INFERENCE_LOCK = threading.Lock()
 
 
+def format_chatml(messages: List[Dict[str, str]], enable_thinking: bool = False) -> str:
+    """Formats messages into ChatML format with thinking bypass support."""
+    formatted = ""
+    for m in messages:
+        role = m.get("role", "user")
+        content = m.get("content", "")
+        formatted += f"<|im_start|>{role}\n{content}<|im_end|>\n"
+    if enable_thinking:
+        formatted += "<|im_start|>assistant\n"
+    else:
+        formatted += "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+    return formatted
+
+
 class InferenceEngine:
     def __init__(self, llm_instance: llama_cpp.Llama):
         self.llm = llm_instance
@@ -27,7 +41,8 @@ class InferenceEngine:
         top_p: float = config.DEFAULT_TOP_P,
         repeat_penalty: float = config.DEFAULT_REPEAT_PENALTY,
         stop_words: Optional[List[str]] = None,
-        cancellation_event: Optional[threading.Event] = None
+        cancellation_event: Optional[threading.Event] = None,
+        enable_thinking: bool = False
     ) -> Generator[Dict[str, Any], None, None]:
         """
         Thread-safe streaming generator yielding token chunks and metrics.
@@ -57,15 +72,27 @@ class InferenceEngine:
             stop_words = ["<|im_end|>", "<|endoftext|>"]
 
         try:
-            generator = self.llm.create_chat_completion(
-                messages=messages,
-                max_tokens=max_tokens,
-                temperature=temperature,
-                top_p=top_p,
-                repeat_penalty=repeat_penalty,
-                stream=True,
-                stop=stop_words
-            )
+            if hasattr(self.llm, "create_completion"):
+                prompt = format_chatml(messages, enable_thinking=enable_thinking)
+                generator = self.llm.create_completion(
+                    prompt=prompt,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    top_p=top_p,
+                    repeat_penalty=repeat_penalty,
+                    stream=True,
+                    stop=stop_words
+                )
+            else:
+                generator = self.llm.create_chat_completion(
+                    messages=messages,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    top_p=top_p,
+                    repeat_penalty=repeat_penalty,
+                    stream=True,
+                    stop=stop_words
+                )
 
             for chunk in generator:
                 if cancellation_event and cancellation_event.is_set():
@@ -76,11 +103,15 @@ class InferenceEngine:
                 if not choices:
                     continue
 
-                delta = choices[0].get("delta", {})
-                content = delta.get("content", "")
-
-                # Also capture reasoning if present
-                reasoning = delta.get("reasoning_content", "")
+                content = ""
+                reasoning = ""
+                first_choice = choices[0]
+                if "text" in first_choice:
+                    content = first_choice.get("text", "")
+                elif "delta" in first_choice:
+                    delta = first_choice.get("delta", {})
+                    content = delta.get("content", "")
+                    reasoning = delta.get("reasoning_content", "")
 
                 if content or reasoning:
                     timer.mark_token()

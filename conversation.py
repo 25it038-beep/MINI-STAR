@@ -113,12 +113,15 @@ class ConversationManager:
         full_prompt_messages.extend(trimmed_history)
         return full_prompt_messages
 
-    def format_chatml_prompt(self, messages: List[Dict[str, str]]) -> str:
-        """Fallback ChatML string formatter if native Jinja template is bypassed."""
+    def format_chatml_prompt(self, messages: List[Dict[str, str]], enable_thinking: bool = False) -> str:
+        """ChatML string formatter with optional thinking bypass."""
         formatted = ""
         for m in messages:
             role = m["role"]
             content = m["content"]
             formatted += f"<|im_start|>{role}\n{content}<|im_end|>\n"
-        formatted += "<|im_start|>assistant\n"
+        if enable_thinking:
+            formatted += "<|im_start|>assistant\n"
+        else:
+            formatted += "<|im_start|>assistant\n<think>\n\n</think>\n\n"
         return formatted

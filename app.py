@@ -191,11 +191,14 @@ if "last_request_time" not in st.session_state:
 if "temperature" not in st.session_state:
     st.session_state.temperature = config.DEFAULT_TEMPERATURE
 
-if "max_tokens" not in st.session_state:
+if "max_tokens" not in st.session_state or st.session_state.max_tokens < 1024:
     st.session_state.max_tokens = config.DEFAULT_MAX_OUTPUT_TOKENS
 
-if "context_size" not in st.session_state:
+if "context_size" not in st.session_state or st.session_state.context_size < 2048:
     st.session_state.context_size = config.CONTEXT_SIZE
+
+if "enable_thinking" not in st.session_state:
+    st.session_state.enable_thinking = False
 
 
 # --- Sidebar: Diagnostics & Controls ---
@@ -205,9 +208,14 @@ with st.sidebar:
     
     st.markdown("---")
     st.markdown("#### Model Parameters")
+    st.session_state.enable_thinking = st.toggle(
+        "🧠 Deep Reasoning Mode",
+        value=st.session_state.enable_thinking,
+        help="Enable internal step-by-step thinking. Keep disabled for instant, full-length answers and code generation without cut-offs."
+    )
     st.session_state.temperature = st.slider("Temperature", 0.1, 1.2, st.session_state.temperature, 0.05)
-    st.session_state.max_tokens = st.slider("Max Output Tokens", 256, 2048, st.session_state.max_tokens, 128)
-    st.session_state.context_size = st.select_slider("Context Window", options=[1024, 2048, 3072], value=st.session_state.context_size)
+    st.session_state.max_tokens = st.slider("Max Output Tokens", 512, 3072, st.session_state.max_tokens, 128)
+    st.session_state.context_size = st.select_slider("Context Window", options=[2048, 4096], value=st.session_state.context_size)
 
     st.markdown("---")
     st.markdown("#### System Telemetry")
@@ -317,7 +325,8 @@ if user_prompt:
         for chunk in engine.stream_chat(
             messages=messages_for_llm,
             max_tokens=st.session_state.max_tokens,
-            temperature=st.session_state.temperature
+            temperature=st.session_state.temperature,
+            enable_thinking=st.session_state.enable_thinking
         ):
             if chunk["type"] == "token":
                 token = chunk.get("content", "") or chunk.get("token", "")
